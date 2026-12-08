@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control de Producción Láser</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#18181b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: panel de taller, directo, sin adornos
+   IDEA: reloj marcador + botonera de máquina láser
+   PICTURE: el reloj grande y la botonera son la imagen
+   COLOUR/TYPE: blanco / grafito, rojo láser de acento; Barlow Condensed para cifras
+   LAYOUT: barra de máquina, reloj + estado, selección, botonera, registro, modo líder */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#141416);--card:light-dark(#fff,#1d1d21);--ink:light-dark(#18181b,#ececee);--mute:light-dark(#6b6b72,#9a9aa3);--line:light-dark(#dcdcd8,#2e2e34);--laser:#e8401c;--go:light-dark(#127a3a,#3ccf74);--stop:light-dark(#b7791f,#f2b33d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:16px max(3vw,14px) 40px}
+button,select,input{font:inherit;font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font:600 18px/1.2 Barlow,sans-serif;margin:0 0 10px}
+.mute{color:var(--mute);font-size:14px}
+.add{min-height:48px;min-width:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600;padding:0 12px}
+.add:disabled{opacity:.35;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--laser);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.top h1{font:700 26px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.top h1 b{color:var(--laser)}
+.mq{display:flex;gap:8px;align-items:center}
+.mq select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+.demo{font-size:13px;color:var(--mute);margin:-6px 0 14px}
+</style>
+<div class="top">
+  <h1>TUKUTRON <b>PRODUCCIÓN</b> · Láser</h1>
+  <div class="mq"><span class="mute">Máquina</span><b id="maq" style="font-size:18px"></b></div>
+</div>
+<p class="demo" id="demo">Versión 2 · Guarda en la hoja de Google de esta máquina. <span id="sync"></span></p>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.clock{display:flex;flex-direction:column;justify-content:center}
+.clock .t{font:700 clamp(56px,11vw,112px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.clock .d{color:var(--mute);text-transform:capitalize}
+.st{display:flex;flex-direction:column;gap:6px;justify-content:center;border-left:8px solid var(--line)}
+.st.run{border-left-color:var(--go)}.st.pau{border-left-color:var(--stop)}
+.st .lbl{font:700 30px/1.05 "Barlow Condensed",sans-serif}
+.st.run .lbl{color:var(--go)}.st.pau .lbl{color:var(--stop)}
+.st .tim{font:700 46px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.hero{grid-template-columns:1fr}}
+</style>
+<section class="hero">
+  <div class="card clock"><div class="t" id="hora">--:--:--</div><div class="d" id="fecha"></div></div>
+  <div class="card st" id="estado"><div class="lbl" id="stLbl">Libre</div><div class="tim" id="stTim">00:00:00</div><div class="mute" id="stDet"></div></div>
+</section>
+
+<style>
+.sel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row select,.row input{flex:1 1 160px;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+.form{display:none;gap:8px;margin-top:8px;flex-wrap:wrap}.form.on{display:flex}
+.form input{flex:1 1 140px;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+.chk{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:var(--mute)}
+.chk input{width:20px;height:20px}
+.seg{display:flex;gap:0;margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:max-content}
+.seg button{min-height:44px;padding:0 16px;border:0;background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600}
+.seg button.on{background:var(--ink);color:var(--bg)}
+@media(max-width:700px){.sel{grid-template-columns:1fr}}
+</style>
+<section class="sel">
+  <div class="card">
+    <h2>Colaborador</h2>
+    <div class="row"><select id="op"></select><button class="add" id="opAdd" type="button">＋ Nuevo</button></div>
+    <div class="form" id="opForm"><input id="opNom" placeholder="Nombre" autocomplete="off"><input id="opApe" placeholder="Primer apellido" autocomplete="off"><button class="add" id="opOk" type="button">Guardar</button></div>
+  </div>
+  <div class="card">
+    <h2>Trabajo</h2>
+    <div class="row"><select id="job"></select><button class="add" id="jobAdd" type="button">＋ Nuevo</button><button class="add" id="jobCerrar" type="button">Cerrar trabajo</button></div>
+    <div class="form" id="jobForm"><input id="jobNom" placeholder="Ej.: Letreros acrílico 3 mm" autocomplete="off"><button class="add" id="jobOk" type="button">Guardar</button></div>
+    <label class="chk"><input type="checkbox" id="verCerr"> Ver trabajos cerrados (para reabrir)</label>
+    <button class="add" id="reabrir" type="button" style="display:none;margin-top:8px">Reabrir este trabajo</button>
+    <div class="seg" id="can" role="group" aria-label="Cañones"><button type="button" data-c="1" class="on">1 cañón</button><button type="button" data-c="2">2 cañones</button></div>
+  </div>
+</section>
+
+<style>
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.big{min-height:84px;border-radius:14px;border:0;cursor:pointer;color:#fff;font:700 26px/1.05 "Barlow Condensed",sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.25);padding:6px}
+.big small{display:block;font:600 14px/1.2 Barlow,sans-serif;opacity:.9}
+.big:active{transform:translateY(2px);box-shadow:none}
+.big:disabled{opacity:.28;cursor:not-allowed;box-shadow:none}
+.b-ini{background:#13803e}.b-par{background:#c27d12}.b-rei{background:#2f5fb3}.b-fin{background:#c8341a}
+.fal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.fbtn{min-height:56px;border-radius:12px;border:2px solid var(--laser);background:var(--card);color:var(--laser);font:700 20px/1 "Barlow Condensed",sans-serif;cursor:pointer}
+.fbtn.done{background:var(--laser);color:#fff}
+.fbtn:disabled{opacity:.28;cursor:not-allowed}
+.panel{display:none;margin-bottom:14px}.panel.on{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip.sel{background:var(--stop);color:#111;border-color:var(--stop)}
+.chip.new{border-style:dashed;color:var(--mute)}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0 10px}
+.sum div{background:var(--bg);border-radius:10px;padding:10px}.sum b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif}
+.msg{min-height:22px;color:var(--laser);font-weight:600;margin:4px 0 10px}
+@media(max-width:700px){.pad{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section>
+  <div class="pad">
+    <button class="big b-ini" id="bIni" type="button">▶ INICIO<small id="iniSub">Lanzar pieza 1</small></button>
+    <button class="big b-par" id="bPar" type="button">⏸ PARADA</button>
+    <button class="big b-rei" id="bRei" type="button">↻ REINICIAR</button>
+    <button class="big b-fin" id="bFin" type="button">■ FIN</button>
+  </div>
+  <div class="fal"><button class="fbtn" id="f1" type="button">✗ Falla pieza 1</button><button class="fbtn" id="f2" type="button">✗ Falla pieza 2</button></div>
+  <div class="msg" id="msg" role="status"></div>
+  <div class="card panel" id="pPar">
+    <h2>Motivo de la parada</h2>
+    <div class="chips" id="motivos"></div>
+    <div class="form" id="parOtro"><input id="parDet" placeholder="Indica el motivo"></div>
+    <div class="form" id="motForm"><input id="motNom" placeholder="Nombre del nuevo motivo"><button class="add" id="motOk" type="button">Agregar</button></div>
+    <div class="row" style="margin-top:10px"><button class="add" id="parCancel" type="button">Volver</button><button class="add" id="parOk" type="button" style="background:var(--stop);color:#111;border-color:var(--stop)">Confirmar parada</button></div>
+  </div>
+  <div class="card panel" id="pFal">
+    <h2 id="falTit">Falla de la pieza</h2>
+    <div class="chips" id="causas"></div>
+    <div class="form" id="cauForm"><input id="cauNom" placeholder="Nombre de la nueva causa"><button class="add" id="cauOk" type="button">Agregar</button></div>
+    <div class="row" style="margin-top:10px"><button class="add" id="falCancel" type="button">Volver</button><button class="add" id="falQuitar" type="button">Quitar la falla</button></div>
+  </div>
+  <div class="card panel" id="pFin">
+    <h2>Cierre</h2>
+    <div class="sum" id="finSum"></div>
+    <label class="chk" style="font-size:16px;color:var(--ink)"><input type="checkbox" id="finCerr"> Trabajo cerrado (ya no aparece en la lista)</label>
+    <div class="row" style="margin-top:10px"><button class="add" id="finCancel" type="button">Volver</button><button class="add" id="finGo" type="button" style="background:var(--laser);color:#fff;border-color:var(--laser)">Registrar fin</button></div>
+  </div>
+</section>
+
+<style>
+.kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
+.kpi .card b{display:block;font:700 32px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th,.tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font-size:13px;color:var(--mute);font-weight:600}
+.tbl td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ev{font-weight:600;white-space:nowrap}
+.bad{color:var(--laser);font-weight:600}
+@media(max-width:800px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.tbl td.n{text-align:start}}
+</style>
+<section class="kpi">
+  <div class="card"><span class="mute">Lanzamientos hoy</span><b id="kLan">0</b></div>
+  <div class="card"><span class="mute">Piezas buenas</span><b id="kOk">0</b></div>
+  <div class="card"><span class="mute">Piezas con falla</span><b id="kFal">0</b></div>
+  <div class="card"><span class="mute">Promedio por lanzamiento</span><b id="kProm">—</b></div>
+  <div class="card"><span class="mute">En parada hoy</span><b id="kPar">0 min</b></div>
+</section>
+<section class="card">
+  <h2>Registro de hoy · <span id="maqNom"></span></h2>
+  <table class="tbl stack"><thead><tr><th>Hora</th><th>Evento</th><th>Trabajo</th><th>Colaborador</th><th>Detalle</th><th></th></tr></thead><tbody id="log"></tbody></table>
+  <p class="mute">La hora la pone el sistema; nadie la digita. El tiempo de cada pieza no cuenta las paradas.</p>
+</section>
+
+<p class="mute" style="margin-top:14px">El líder quita colaboradores, trabajos, motivos o causas en la hoja de Google, poniendo NO en la columna "Activo". Nada se borra.</p>
+</div>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+{
+const OTRO='Otro (indicar)';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const hms=ms=>{const s=Math.max(0,Math.floor(ms/1000));return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)};
+const ms2=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+pad(s%60)+' min'};
+let D=null,off=0,busy=false,motSel=null,falK=null;
+const say=t=>{$('msg').textContent=t;if(t)setTimeout(()=>{if($('msg').textContent===t)$('msg').textContent=''},5000)};
+const sync=t=>{$('sync').textContent=t};
+
+const API='https://script.google.com/macros/s/AKfycbwmQx62vEAQDlnwHiuzV4e_iPw27kcaM6khLyvSwpBGDOksSpjvUcfZcayt9656fT-w4Q/exec';
+async function api(body){
+  const r=body?await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}):await fetch(API+'?api=1&t='+Date.now());
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'Error');return j.data;
+}
+function call(tipo,d,after){
+  if(busy)return;busy=true;sync('Guardando…');document.body.style.cursor='progress';
+  const done=()=>{busy=false;document.body.style.cursor='';};
+  api({tipo,d:d||{}}).then(r=>{done();D=r;off=r.now-Date.now();sync('Guardado '+new Date().toLocaleTimeString('es-PE'));render();if(after)after()})
+    .catch(e=>{done();sync('');say('No se guardó: '+(e&&e.message||e)+'. Revisa el internet y vuelve a intentar.')});
+}
+function load(){api().then(r=>{D=r;off=r.now-Date.now();sync('Conectado');render()}).catch(e=>{sync('');say('Sin conexión con la hoja: '+(e&&e.message||e))})}
+function closePanels(){['pPar','pFal','pFin'].forEach(p=>$(p).classList.remove('on'))}
+
+function fillSel(){
+  const op=$('op').value,jb=$('job').value,cer=$('verCerr').checked;
+  $('op').innerHTML='<option value="">— Elegir colaborador —</option>'+D.ops.map(o=>`<option>${esc(o)}</option>`).join('');
+  const js=D.jobs.filter(j=>cer?j.c:!j.c);
+  $('job').innerHTML=`<option value="">${cer?'— Trabajos cerrados —':'— Elegir trabajo —'}</option>`+js.map(j=>`<option>${esc(j.n)}</option>`).join('');
+  if(D.cur){$('op').value=D.cur.op;$('job').value=D.cur.job}else{if(D.ops.includes(op))$('op').value=op;if(js.some(j=>j.n===jb))$('job').value=jb}
+  $('reabrir').style.display=cer?'inline-block':'none';$('jobCerrar').style.display=cer?'none':'inline-block';
+}
+function render(){
+  if(!D)return;
+  $('maq').textContent=D.maq;$('maqNom').textContent=D.maq;fillSel();
+  const c=D.cur;
+  $('estado').className='card st'+(c?(c.pau?' pau':' run'):'');
+  $('stLbl').textContent=c?(c.pau?'En parada':`Pieza ${c.n} en proceso`):'Libre';
+  $('stDet').textContent=c?(c.pau?`${c.pau.m}${c.pau.d?' · '+c.pau.d:''} · ${c.job}`:`${c.job} · ${c.op} · ${c.can===2?'2 cañones':'1 cañón'}`):'Elige colaborador y trabajo, y pulsa INICIO al lanzar cada pieza.';
+  $('iniSub').textContent=c?`Lanzar pieza ${c.n+1}`:'Lanzar pieza 1';
+  $('bIni').disabled=!!(c&&c.pau);$('bPar').disabled=!c||!!c.pau;$('bRei').disabled=!c||!c.pau;$('bFin').disabled=!c;
+  $('op').disabled=$('job').disabled=$('verCerr').disabled=$('jobCerrar').disabled=!!c;
+  const can=c?c.can:D.can;
+  document.querySelectorAll('#can button').forEach(b=>b.classList.toggle('on',+b.dataset.c===(c?D.can:can)));
+  $('f1').disabled=!c||!!c.pau;$('f2').disabled=!c||!!c.pau||can!==2;$('f2').style.visibility=can===2?'visible':'hidden';
+  [1,2].forEach(k=>{const f=c&&c.fal[k];$('f'+k).classList.toggle('done',!!f);$('f'+k).textContent=f?`✗ Pieza ${k}: ${f}`:`✗ Falla pieza ${k}`});
+  $('log').innerHTML=D.log.map(e=>`<tr><td class="n">${esc(e.h)}</td><td class="ev">${esc(e.e)}</td><td>${esc(e.j)}</td><td>${esc(e.o)}</td><td>${esc(e.d)}</td><td class="n"></td></tr>`).join('')||'<tr><td colspan="6" class="mute">Sin registros hoy en esta máquina.</td></tr>';
+  const k=D.kpi;$('kLan').textContent=k.lan;$('kOk').textContent=k.ok;$('kFal').textContent=k.fal;$('kProm').textContent=k.lan?ms2(k.prom*1000):'—';$('kPar').textContent=k.par+' min';
+  tick();
+}
+function tick(){
+  const n=new Date(Date.now()+off);
+  $('hora').textContent=pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());
+  $('fecha').textContent=n.toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const c=D&&D.cur;$('stTim').textContent=c?hms(c.pau?n-c.pau.t:n-c.pT-c.paused):'00:00:00';
+}
+setInterval(tick,1000);
+setInterval(()=>{if(!busy&&!document.querySelector('.panel.on'))load()},60000);
+
+$('bIni').onclick=()=>{
+  if(!D.cur){const op=$('op').value,job=$('job').value;if(!op||!job||$('verCerr').checked){say('Elige colaborador y un trabajo abierto.');return}call('inicio',{op,job})}
+  else call('inicio',{});closePanels();
+};
+$('can').onclick=e=>{const b=e.target.closest('button');if(!b)return;call('can',{can:+b.dataset.c},()=>{if(D.cur&&D.cur.can!==D.can)say('Se aplicará desde la próxima pieza.')})};
+
+function renderMot(){$('motivos').innerHTML=D.mots.map(m=>`<button type="button" class="chip${motSel===m?' sel':''}" data-n="${esc(m)}">${esc(m)}</button>`).join('')+`<button type="button" class="chip${motSel===OTRO?' sel':''}" data-n="${OTRO}">${OTRO}</button><button type="button" class="chip new" data-new="1">＋ Nuevo motivo</button>`;$('parOtro').classList.toggle('on',motSel===OTRO)}
+$('bPar').onclick=()=>{closePanels();motSel=null;$('parDet').value='';renderMot();$('pPar').classList.add('on')};
+$('motivos').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.new){$('motForm').classList.toggle('on');$('motNom').focus();return}motSel=b.dataset.n;renderMot();if(motSel===OTRO)$('parDet').focus()};
+$('motOk').onclick=()=>{const n=$('motNom').value.trim();if(!n){say('Escribe el motivo.');return}call('addMot',{n},()=>{$('motNom').value='';$('motForm').classList.remove('on');motSel=D.mots.find(m=>m.toLowerCase()===n.toLowerCase())||null;renderMot();$('pPar').classList.add('on')})};
+$('parCancel').onclick=closePanels;
+$('parOk').onclick=()=>{if(!motSel){say('Elige el motivo.');return}const d=$('parDet').value.trim();if(motSel===OTRO&&!d){say('Indica el motivo.');return}call('parada',{m:motSel===OTRO?'Otro':motSel,d:motSel===OTRO?d:''});closePanels()};
+$('bRei').onclick=()=>call('reinicio');
+
+function renderCau(){const cur=D.cur&&D.cur.fal[falK];$('causas').innerHTML=D.caus.map(c=>`<button type="button" class="chip${cur===c?' sel':''}" data-n="${esc(c)}">${esc(c)}</button>`).join('')+'<button type="button" class="chip new" data-new="1">＋ Nueva causa</button>';$('falQuitar').style.display=cur?'inline-block':'none'}
+const openFal=k=>{closePanels();falK=k;$('falTit').textContent=`Falla de la pieza ${k} (lanzamiento ${D.cur.n})`;renderCau();$('pFal').classList.add('on')};
+$('f1').onclick=()=>openFal(1);$('f2').onclick=()=>openFal(2);
+$('causas').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.new){$('cauForm').classList.toggle('on');$('cauNom').focus();return}call('falla',{k:falK,causa:b.dataset.n},()=>say(`Falla registrada en la pieza ${falK}.`));closePanels()};
+$('cauOk').onclick=()=>{const n=$('cauNom').value.trim();if(!n){say('Escribe la causa.');return}call('addCau',{n},()=>{$('cauNom').value='';$('cauForm').classList.remove('on');renderCau();$('pFal').classList.add('on')})};
+$('falCancel').onclick=closePanels;
+$('falQuitar').onclick=()=>{call('falla',{k:falK,causa:''});closePanels()};
+
+$('bFin').onclick=()=>{
+  closePanels();const c=D.cur,f=Object.keys(c.fal).length,lan=c.lan+1,ok=c.ok+c.can-f,fl=c.fl+f;
+  $('finSum').innerHTML=`<div><span class="mute">Lanzamientos</span><b>${lan}</b></div><div><span class="mute">Piezas buenas</span><b>${ok}</b></div><div><span class="mute">Con falla</span><b>${fl}</b></div><div><span class="mute">Trabajo</span><b style="font-size:18px;line-height:1.2">${esc(c.job)}</b></div>`;
+  $('finCerr').checked=false;$('pFin').classList.add('on');
+};
+$('finCancel').onclick=closePanels;
+$('finGo').onclick=()=>{call('fin',{cerrar:$('finCerr').checked},()=>say('Fin registrado.'));closePanels()};
+
+$('opAdd').onclick=()=>{$('opForm').classList.toggle('on');$('opNom').focus()};
+$('opOk').onclick=()=>{const n=$('opNom').value.trim(),a=$('opApe').value.trim();if(!n||!a){say('Escribe nombre y primer apellido.');return}
+  call('addOp',{nombre:n,apellido:a},()=>{const full=(n.charAt(0).toUpperCase()+n.slice(1)+' '+a.charAt(0).toUpperCase()+a.slice(1)).toLowerCase();$('opNom').value=$('opApe').value='';$('opForm').classList.remove('on');const m=D.ops.find(o=>o.toLowerCase()===full);if(m)$('op').value=m})};
+$('jobAdd').onclick=()=>{$('jobForm').classList.toggle('on');$('jobNom').focus()};
+$('jobOk').onclick=()=>{const n=$('jobNom').value.trim();if(!n){say('Escribe el nombre del trabajo.');return}$('verCerr').checked=false;
+  call('addJob',{n},()=>{$('jobNom').value='';$('jobForm').classList.remove('on');const m=D.jobs.find(j=>j.n.toLowerCase()===n.toLowerCase());if(m)$('job').value=m.n})};
+let armC=false;
+$('jobCerrar').onclick=()=>{const n=$('job').value;if(!n){say('Elige el trabajo que quieres cerrar.');return}
+  if(!armC){armC=true;$('jobCerrar').textContent='¿Cerrar? Pulsa otra vez';setTimeout(()=>{armC=false;$('jobCerrar').textContent='Cerrar trabajo'},4000);return}
+  armC=false;$('jobCerrar').textContent='Cerrar trabajo';call('cerrarJob',{n,op:$('op').value},()=>say('Trabajo cerrado.'))};
+$('verCerr').onchange=()=>fillSel();
+$('reabrir').onclick=()=>{const n=$('job').value;if(!n){say('Elige el trabajo cerrado que quieres reabrir.');return}$('verCerr').checked=false;call('reabrirJob',{n,op:$('op').value},()=>{$('job').value=n;say('Trabajo reabierto.')})};
+load();
+}
+</script>
+</body>
+</html>
