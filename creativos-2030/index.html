@@ -47,7 +47,7 @@ h2{font:600 18px/1.2 Barlow,sans-serif;margin:0 0 10px}
   <h1>TUKUTRON <b>PRODUCCIÓN</b> · Láser</h1>
   <div class="mq"><span class="mute">Máquina</span><b id="maq" style="font-size:18px"></b></div>
 </div>
-<p class="demo" id="demo">Versión 2.1 · Guarda en la hoja de Google de esta máquina. <span id="sync"></span></p>
+<p class="demo" id="demo">Versión 2.2 · Guarda en la hoja de Google de esta máquina. <span id="sync"></span></p>
 
 <style>
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
@@ -82,6 +82,7 @@ h2{font:600 18px/1.2 Barlow,sans-serif;margin:0 0 10px}
 <section class="sel">
   <div class="card">
     <h2>Colaborador</h2>
+    <div class="hint" id="hint"></div>
     <div class="row"><select id="op"></select><button class="add" id="opAdd" type="button">＋ Nuevo</button></div>
     <div class="form" id="opForm"><input id="opNom" placeholder="Nombre" autocomplete="off"><input id="opApe" placeholder="Primer apellido" autocomplete="off"><button class="add" id="opOk" type="button">Guardar</button></div>
   </div>
@@ -113,7 +114,9 @@ h2{font:600 18px/1.2 Barlow,sans-serif;margin:0 0 10px}
 .chip.new{border-style:dashed;color:var(--mute)}
 .sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0 10px}
 .sum div{background:var(--bg);border-radius:10px;padding:10px}.sum b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif}
-.hint{font-weight:600;color:var(--mute);margin:2px 0 0;min-height:22px}
+.hint{font-weight:700;color:var(--laser);margin:0 0 8px}.hint:empty{display:none}
+.fbtn.pend{background:color-mix(in srgb,var(--laser) 18%,var(--card));border-style:dashed}
+#pFal{border:2px solid var(--laser)}
 select:disabled,input:disabled{opacity:.55;cursor:not-allowed}
 .msg{min-height:22px;color:var(--laser);font-weight:600;margin:4px 0 10px}
 @media(max-width:700px){.pad{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -126,26 +129,21 @@ select:disabled,input:disabled{opacity:.55;cursor:not-allowed}
     <button class="big b-fin" id="bFin" type="button">■ FIN</button>
   </div>
   <div class="fal"><button class="fbtn" id="f1" type="button">✗ Falla pieza 1</button><button class="fbtn" id="f2" type="button">✗ Falla pieza 2</button></div>
-  <div class="hint" id="hint"></div>
   <div class="msg" id="msg" role="status"></div>
+  <div class="card panel" id="pFal">
+    <h2 id="falTit">Falla de la pieza</h2>
+    <p class="mute" style="margin:-4px 0 10px">Toca el motivo de la falla:</p>
+    <div class="chips" id="causas"></div>
+    <div class="form" id="cauForm"><input id="cauNom" placeholder="Nombre de la nueva causa"><button class="add" id="cauOk" type="button">Agregar</button></div>
+    <div class="row" style="margin-top:10px"><button class="add" id="falCancel" type="button">Volver</button><button class="add" id="falQuitar" type="button">Quitar la falla</button></div>
+  </div>
+
   <div class="card panel" id="pPar">
     <h2>Motivo de la parada</h2>
     <div class="chips" id="motivos"></div>
     <div class="form" id="parOtro"><input id="parDet" placeholder="Indica el motivo"></div>
     <div class="form" id="motForm"><input id="motNom" placeholder="Nombre del nuevo motivo"><button class="add" id="motOk" type="button">Agregar</button></div>
     <div class="row" style="margin-top:10px"><button class="add" id="parCancel" type="button">Volver</button><button class="add" id="parOk" type="button" style="background:var(--stop);color:#111;border-color:var(--stop)">Confirmar parada</button></div>
-  </div>
-  <div class="card panel" id="pFal">
-    <h2 id="falTit">Falla de la pieza</h2>
-    <div class="chips" id="causas"></div>
-    <div class="form" id="cauForm"><input id="cauNom" placeholder="Nombre de la nueva causa"><button class="add" id="cauOk" type="button">Agregar</button></div>
-    <div class="row" style="margin-top:10px"><button class="add" id="falCancel" type="button">Volver</button><button class="add" id="falQuitar" type="button">Quitar la falla</button></div>
-  </div>
-  <div class="card panel" id="pFin">
-    <h2>Cierre</h2>
-    <div class="sum" id="finSum"></div>
-    <label class="chk" style="font-size:16px;color:var(--ink)"><input type="checkbox" id="finCerr"> Trabajo cerrado (ya no aparece en la lista)</label>
-    <div class="row" style="margin-top:10px"><button class="add" id="finCancel" type="button">Volver</button><button class="add" id="finGo" type="button" style="background:var(--laser);color:#fff;border-color:var(--laser)">Registrar fin</button></div>
   </div>
 </section>
 
@@ -185,7 +183,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const hms=ms=>{const s=Math.max(0,Math.floor(ms/1000));return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)};
-const ms2=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+pad(s%60)+' min'};
+const fmtT=ms=>{const s=Math.round(ms/1000),hh=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60;return [hh?hh+' h':'',mm?mm+' min':'',ss||(!hh&&!mm)?ss+' s':''].filter(Boolean).join(' ')};
+const ms2=fmtT;
+const fmtDet=t=>String(t||'').replace(/(\d+) s\b/g,(_,n)=>fmtT(+n*1000));
 let D=null,off=0,motSel=null,falK=null;
 const say=t=>{$('msg').textContent=t;if(t)setTimeout(()=>{if($('msg').textContent===t)$('msg').textContent=''},5000)};
 const sync=t=>{$('sync').textContent=t};
@@ -223,7 +223,7 @@ function call(tipo,d,after){
    .catch(e=>{pend--;sync('');say('No se guardó: '+(e&&e.message||e)+'. Revisa el internet; se recargan los datos.');load()});
 }
 function load(){api().then(r=>{D=r;off=r.now-Date.now();sync('Conectado');render()}).catch(e=>{sync('');say('Sin conexión con la hoja: '+(e&&e.message||e))})}
-function closePanels(){['pPar','pFal','pFin'].forEach(p=>$(p).classList.remove('on'))}
+function closePanels(){['pPar','pFal'].forEach(p=>$(p).classList.remove('on'));document.querySelectorAll('.fbtn.pend').forEach(b=>b.classList.remove('pend'))}
 
 function fillSel(){
   const op=$('op').value,jb=$('job').value,cer=$('verCerr').checked;
@@ -247,7 +247,7 @@ function render(){
   document.querySelectorAll('#can button').forEach(b=>b.classList.toggle('on',+b.dataset.c===(c?D.can:can)));
   $('f1').disabled=!c||!!c.pau;$('f2').disabled=!c||!!c.pau||can!==2;$('f2').style.visibility=can===2?'visible':'hidden';
   [1,2].forEach(k=>{const f=c&&c.fal[k];$('f'+k).classList.toggle('done',!!f);$('f'+k).textContent=f?`✗ Pieza ${k}: ${f}`:`✗ Falla pieza ${k}`});
-  $('log').innerHTML=D.log.map(e=>`<tr><td class="n">${esc(e.h)}</td><td class="ev">${esc(e.e)}</td><td>${esc(e.j)}</td><td>${esc(e.o)}</td><td>${esc(e.d)}</td><td class="n"></td></tr>`).join('')||'<tr><td colspan="6" class="mute">Sin registros hoy en esta máquina.</td></tr>';
+  $('log').innerHTML=D.log.map(e=>`<tr><td class="n">${esc(e.h)}</td><td class="ev">${esc(e.e)}</td><td>${esc(e.j)}</td><td>${esc(e.o)}</td><td>${esc(fmtDet(e.d))}</td><td class="n"></td></tr>`).join('')||'<tr><td colspan="6" class="mute">Sin registros hoy en esta máquina.</td></tr>';
   const k=D.kpi;$('kLan').textContent=k.lan;$('kOk').textContent=k.ok;$('kFal').textContent=k.fal;$('kProm').textContent=k.lan?ms2(k.prom*1000):'—';$('kPar').textContent=k.par+' min';
   $('hint').textContent=c?(c.pau?'⏸ En parada: pulsa REINICIAR para seguir.':'Para cambiar de colaborador o de trabajo, primero pulsa FIN.'):'';
   tick();
@@ -276,20 +276,14 @@ $('parOk').onclick=()=>{if(!motSel){say('Elige el motivo.');return}const d=$('pa
 $('bRei').onclick=()=>call('reinicio');
 
 function renderCau(){const cur=D.cur&&D.cur.fal[falK];$('causas').innerHTML=D.caus.map(c=>`<button type="button" class="chip${cur===c?' sel':''}" data-n="${esc(c)}">${esc(c)}</button>`).join('')+'<button type="button" class="chip new" data-new="1">＋ Nueva causa</button>';$('falQuitar').style.display=cur?'inline-block':'none'}
-const openFal=k=>{closePanels();falK=k;$('falTit').textContent=`Falla de la pieza ${k} (lanzamiento ${D.cur.n})`;renderCau();$('pFal').classList.add('on')};
+const openFal=k=>{closePanels();falK=k;$('f'+k).classList.add('pend');$('falTit').textContent=`✗ Falla de la pieza ${k} (lanzamiento ${D.cur.n})`;renderCau();$('pFal').classList.add('on');try{$('pFal').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}};
 $('f1').onclick=()=>openFal(1);$('f2').onclick=()=>openFal(2);
 $('causas').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.new){$('cauForm').classList.toggle('on');$('cauNom').focus();return}call('falla',{k:falK,causa:b.dataset.n},()=>say(`Falla registrada en la pieza ${falK}.`));closePanels()};
 $('cauOk').onclick=()=>{const n=$('cauNom').value.trim();if(!n){say('Escribe la causa.');return}call('addCau',{n},()=>{$('cauNom').value='';$('cauForm').classList.remove('on');renderCau();$('pFal').classList.add('on')})};
 $('falCancel').onclick=closePanels;
 $('falQuitar').onclick=()=>{call('falla',{k:falK,causa:''});closePanels()};
 
-$('bFin').onclick=()=>{
-  closePanels();const c=D.cur,f=Object.keys(c.fal).length,lan=c.lan+1,ok=c.ok+c.can-f,fl=c.fl+f;
-  $('finSum').innerHTML=`<div><span class="mute">Lanzamientos</span><b>${lan}</b></div><div><span class="mute">Piezas buenas</span><b>${ok}</b></div><div><span class="mute">Con falla</span><b>${fl}</b></div><div><span class="mute">Trabajo</span><b style="font-size:18px;line-height:1.2">${esc(c.job)}</b></div>`;
-  $('finCerr').checked=false;$('pFin').classList.add('on');
-};
-$('finCancel').onclick=closePanels;
-$('finGo').onclick=()=>{call('fin',{cerrar:$('finCerr').checked},()=>say('Fin registrado.'));closePanels()};
+$('bFin').onclick=()=>{closePanels();call('fin',{},()=>say('Fin registrado.'))};
 
 $('opAdd').onclick=()=>{$('opForm').classList.toggle('on');$('opNom').focus()};
 $('opOk').onclick=()=>{const n=$('opNom').value.trim(),a=$('opApe').value.trim();if(!n||!a){say('Escribe nombre y primer apellido.');return}
