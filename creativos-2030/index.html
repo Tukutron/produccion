@@ -29,6 +29,7 @@ h2{font:600 18px/1.2 Barlow,sans-serif;margin:0 0 10px}
 .add{min-height:48px;min-width:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600;padding:0 12px}
 .add:disabled{opacity:.35;cursor:not-allowed}
 :focus-visible{outline:3px solid var(--laser);outline-offset:2px}
+@media(max-width:700px){.wrap{display:flex;flex-direction:column}.wrap>.top{order:0}.wrap>.demo{order:1}.wrap>.hero{order:2}.wrap>.acts{order:3}.wrap>.kpi{order:4}.wrap>.sel{order:5}.wrap>.logsec{order:6}.wrap>p.mute{order:7}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -47,7 +48,7 @@ h2{font:600 18px/1.2 Barlow,sans-serif;margin:0 0 10px}
   <h1>TUKUTRON <b>PRODUCCIÓN</b> · Láser</h1>
   <div class="mq"><span class="mute">Máquina</span><b id="maq" style="font-size:18px"></b></div>
 </div>
-<p class="demo" id="demo">Versión 2.2 · Guarda en la hoja de Google de esta máquina. <span id="sync"></span></p>
+<p class="demo" id="demo">Versión 2.3 · Guarda en la hoja de Google de esta máquina. <span id="sync"></span></p>
 
 <style>
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
@@ -121,7 +122,7 @@ select:disabled,input:disabled{opacity:.55;cursor:not-allowed}
 .msg{min-height:22px;color:var(--laser);font-weight:600;margin:4px 0 10px}
 @media(max-width:700px){.pad{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<section>
+<section class="acts">
   <div class="pad">
     <button class="big b-ini" id="bIni" type="button">▶ INICIO<small id="iniSub">Lanzar pieza 1</small></button>
     <button class="big b-par" id="bPar" type="button">⏸ PARADA</button>
@@ -166,7 +167,7 @@ select:disabled,input:disabled{opacity:.55;cursor:not-allowed}
   <div class="card"><span class="mute">Promedio por lanzamiento</span><b id="kProm">—</b></div>
   <div class="card"><span class="mute">En parada hoy</span><b id="kPar">0 min</b></div>
 </section>
-<section class="card">
+<section class="card logsec">
   <h2>Registro de hoy · <span id="maqNom"></span></h2>
   <table class="tbl stack"><thead><tr><th>Hora</th><th>Evento</th><th>Trabajo</th><th>Colaborador</th><th>Detalle</th><th></th></tr></thead><tbody id="log"></tbody></table>
   <p class="mute">La hora la pone el sistema; nadie la digita. El tiempo de cada pieza no cuenta las paradas.</p>
