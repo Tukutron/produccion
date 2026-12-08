@@ -48,7 +48,7 @@ h2{font:600 18px/1.2 Barlow,sans-serif;margin:0 0 10px}
   <h1>TUKUTRON <b>PRODUCCIÓN</b> · Láser</h1>
   <div class="mq"><span class="mute">Máquina</span><b id="maq" style="font-size:18px"></b></div>
 </div>
-<p class="demo" id="demo">Versión 2.4 · Guarda en la hoja de Google de esta máquina. <span id="sync"></span></p>
+<p class="demo" id="demo">Versión 2.5 · Guarda en la hoja de Google de esta máquina. <span id="sync"></span></p>
 
 <style>
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
@@ -104,7 +104,7 @@ h2{font:600 18px/1.2 Barlow,sans-serif;margin:0 0 10px}
 .big:active{transform:translateY(2px);box-shadow:none}
 .big:disabled{opacity:.28;cursor:not-allowed;box-shadow:none}
 .b-ini{background:#13803e}.b-par{background:#c27d12}.b-rei{background:#2f5fb3}.b-fin{background:#c8341a}
-.fal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.fal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .fbtn{min-height:56px;border-radius:12px;border:2px solid var(--laser);background:var(--card);color:var(--laser);font:700 20px/1 "Barlow Condensed",sans-serif;cursor:pointer}
 .fbtn.done{background:var(--laser);color:#fff}
 .fbtn:disabled{opacity:.28;cursor:not-allowed}
@@ -119,7 +119,7 @@ h2{font:600 18px/1.2 Barlow,sans-serif;margin:0 0 10px}
 .fbtn.pend{background:color-mix(in srgb,var(--laser) 18%,var(--card));border-style:dashed}
 #pFal{border:2px solid var(--laser)}
 select:disabled,input:disabled{opacity:.55;cursor:not-allowed}
-.msg{min-height:22px;color:var(--laser);font-weight:600;margin:4px 0 10px}
+.msg{color:var(--laser);font-weight:600;margin:0 0 14px}.msg:empty{display:none}
 @media(max-width:700px){.pad{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <section class="acts">
@@ -149,7 +149,7 @@ select:disabled,input:disabled{opacity:.55;cursor:not-allowed}
 </section>
 
 <style>
-.kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
+.kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 14px}
 .kpi .card b{display:block;font:700 32px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
 .tbl{width:100%;border-collapse:collapse;font-size:15px}
 .tbl th,.tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
